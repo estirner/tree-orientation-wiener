@@ -1,0 +1,19 @@
+name: check
+on: [push, pull_request, workflow_dispatch]
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: g++ -O2 -o exhaustive exhaustive.cpp
+      - run: for n in $(seq 2 9); do ./exhaustive list $n; done | diff -u small.txt -
+      - run: python -I verify.py trees | ./exhaustive trees | diff -u examples.txt -
+      - run: |
+          for n in $(seq 2 22); do ./exhaustive $n; done > exhaustive.out
+          head -n 21 exhaustive.txt | diff -u - exhaustive.out
+      - run: python -I verify.py > out.md
+      - run: diff -u results.md out.md
